@@ -1,0 +1,106 @@
+name: "CodeQL - PR Security Checks"
+
+# Optimized workflow for pull request checks
+# Only scans changed files and their dependencies
+
+on:
+  pull_request:
+    branches: [ "main", "master", "develop" ]
+
+jobs:
+  analyze-changes:
+    name: Analyze Changed Code
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      pull-requests: read
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0  # Full history for better analysis
+
+    - name: Get changed files
+      id: changed-files
+      uses: tj-actions/changed-files@v44
+      with:
+        files: |
+          **/*.js
+          **/*.ts
+          **/*.py
+          **/*.java
+          **/*.cs
+          **/*.cpp
+          **/*.go
+          **/*.rb
+          **/*.swift
+
+    - name: Determine languages to scan
+      id: languages
+      run: |
+        languages=""
+        if echo "${{ steps.changed-files.outputs.all_changed_files }}" | grep -qE '\.(js|ts|jsx|tsx)$'; then
+          languages="javascript"
+        fi
+        if echo "${{ steps.changed-files.outputs.all_changed_files }}" | grep -qE '\.py$'; then
+          [ -n "$languages" ] && languages="$languages,"
+          languages="${languages}python"
+        fi
+        if echo "${{ steps.changed-files.outputs.all_changed_files }}" | grep -qE '\.java$'; then
+          [ -n "$languages" ] && languages="$languages,"
+          languages="${languages}java"
+        fi
+        if echo "${{ steps.changed-files.outputs.all_changed_files }}" | grep -qE '\.cs$'; then
+          [ -n "$languages" ] && languages="$languages,"
+          languages="${languages}csharp"
+        fi
+        if echo "${{ steps.changed-files.outputs.all_changed_files }}" | grep -qE '\.(cpp|c|h|hpp)$'; then
+          [ -n "$languages" ] && languages="$languages,"
+          languages="${languages}cpp"
+        fi
+        if echo "${{ steps.changed-files.outputs.all_changed_files }}" | grep -qE '\.go$'; then
+          [ -n "$languages" ] && languages="$languages,"
+          languages="${languages}go"
+        fi
+        if echo "${{ steps.changed-files.outputs.all_changed_files }}" | grep -qE '\.rb$'; then
+          [ -n "$languages" ] && languages="$languages,"
+          languages="${languages}ruby"
+        fi
+        if echo "${{ steps.changed-files.outputs.all_changed_files }}" | grep -qE '\.swift$'; then
+          [ -n "$languages" ] && languages="$languages,"
+          languages="${languages}swift"
+        fi
+        echo "languages=$languages" >> $GITHUB_OUTPUT
+        echo "Detected languages: $languages"
+
+    - name: Initialize CodeQL
+      if: steps.languages.outputs.languages != ''
+      uses: github/codeql-action/init@v3
+      with:
+        languages: ${{ steps.languages.outputs.languages }}
+        queries: security-and-quality
+        config-file: ./.github/codeql/codeql-org-config.yml
+
+    - name: Autobuild
+      if: steps.languages.outputs.languages != ''
+      uses: github/codeql-action/autobuild@v3
+
+    - name: Perform CodeQL Analysis
+      if: steps.languages.outputs.languages != ''
+      uses: github/codeql-action/analyze@v3
+      with:
+        category: "/language:${{ steps.languages.outputs.languages }}"
+
+    - name: Comment PR
+      if: failure()
+      uses: actions/github-script@v7
+      with:
+        script: |
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: '⚠️ CodeQL analysis detected security issues. Please review the security alerts.'
+          })

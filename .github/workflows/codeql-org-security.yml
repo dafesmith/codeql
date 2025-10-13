@@ -1,0 +1,54 @@
+name: "CodeQL Security Analysis"
+
+on:
+  push:
+    branches: [ "main", "master", "develop" ]
+  pull_request:
+    branches: [ "main", "master", "develop" ]
+  schedule:
+    # Run at 2 AM every Monday
+    - cron: '0 2 * * 1'
+
+jobs:
+  analyze:
+    name: Analyze
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 360
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [ 'javascript', 'python', 'java', 'csharp', 'cpp', 'go', 'ruby', 'swift' ]
+        os: [ubuntu-latest]
+        # Optional: Customize OS per language if needed
+        # include:
+        #   - language: swift
+        #     os: macos-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Initialize CodeQL
+      uses: github/codeql-action/init@v3
+      with:
+        languages: ${{ matrix.language }}
+        # Use default security-and-quality query suite
+        queries: security-and-quality
+        # Optional: Use custom config file
+        # config-file: ./.github/codeql/codeql-config.yml
+
+    # Autobuild attempts to build compiled languages
+    - name: Autobuild
+      uses: github/codeql-action/autobuild@v3
+      if: matrix.language == 'java' || matrix.language == 'csharp' || matrix.language == 'cpp' || matrix.language == 'go' || matrix.language == 'swift'
+
+    - name: Perform CodeQL Analysis
+      uses: github/codeql-action/analyze@v3
+      with:
+        category: "/language:${{matrix.language}}"
+        upload: true

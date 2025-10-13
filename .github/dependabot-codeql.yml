@@ -1,0 +1,21 @@
+# Dependabot configuration for CodeQL actions
+# This keeps your CodeQL action versions up to date
+
+version: 2
+updates:
+  # GitHub Actions updates
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "github-actions"
+      - "security"
+    reviewers:
+      - "security-team"  # Replace with your team
+    commit-message:
+      prefix: "chore"
+      include: "scope"

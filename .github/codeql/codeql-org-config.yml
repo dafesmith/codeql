@@ -1,0 +1,39 @@
+name: "Organization CodeQL Configuration"
+
+# Define which query packs to run
+queries:
+  - uses: security-and-quality
+  - uses: security-extended
+
+# Additional packs (optional - uncomment to use)
+# packs:
+#   - codeql/javascript-queries
+#   - codeql/python-queries
+#   - codeql/java-queries
+
+# Paths to exclude from analysis
+paths-ignore:
+  - '**/test/**'
+  - '**/tests/**'
+  - '**/node_modules/**'
+  - '**/vendor/**'
+  - '**/dist/**'
+  - '**/build/**'
+  - '**/target/**'
+  - '**/*.test.js'
+  - '**/*.spec.js'
+  - '**/*.test.ts'
+  - '**/*.spec.ts'
+
+# Paths to include (optional - only scan specific directories)
+# paths:
+#   - 'src/**'
+#   - 'lib/**'
+
+# Disable default queries (optional)
+# disable-default-queries: false
+
+# Query filters (optional - adjust severity levels)
+# query-filters:
+#   - exclude:
+#       problem.severity: recommendation

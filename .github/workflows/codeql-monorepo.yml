@@ -1,0 +1,67 @@
+name: "CodeQL - Monorepo Analysis"
+
+# Use this workflow for monorepo setups with multiple languages
+
+on:
+  push:
+    branches: [ "main", "master", "develop" ]
+  pull_request:
+    branches: [ "main", "master", "develop" ]
+  schedule:
+    - cron: '0 2 * * 1'
+
+jobs:
+  detect-languages:
+    name: Detect Languages
+    runs-on: ubuntu-latest
+    outputs:
+      languages: ${{ steps.detect.outputs.languages }}
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Detect languages
+      id: detect
+      run: |
+        languages="["
+        [ -f "package.json" ] && languages="${languages}\"javascript\","
+        [ -f "requirements.txt" ] || [ -f "setup.py" ] && languages="${languages}\"python\","
+        [ -f "pom.xml" ] || [ -f "build.gradle" ] && languages="${languages}\"java\","
+        [ -f "*.csproj" ] && languages="${languages}\"csharp\","
+        [ -f "go.mod" ] && languages="${languages}\"go\","
+        [ -f "Gemfile" ] && languages="${languages}\"ruby\","
+        languages="${languages%,}]"
+        echo "languages=$languages" >> $GITHUB_OUTPUT
+
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    needs: detect-languages
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(needs.detect-languages.outputs.languages) }}
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Initialize CodeQL
+      uses: github/codeql-action/init@v3
+      with:
+        languages: ${{ matrix.language }}
+        config-file: ./.github/codeql/codeql-org-config.yml
+
+    - name: Autobuild
+      uses: github/codeql-action/autobuild@v3
+
+    - name: Perform CodeQL Analysis
+      uses: github/codeql-action/analyze@v3
+      with:
+        category: "/language:${{ matrix.language }}"
