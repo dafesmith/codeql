@@ -22,12 +22,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [ 'javascript', 'python', 'java', 'csharp', 'cpp', 'go', 'ruby', 'swift' ]
+        # Only scan interpreted languages that don't require building
+        # For compiled languages (cpp, swift, java), use the existing repo-specific workflows
+        language: [ 'javascript', 'python', 'go', 'ruby' ]
         os: [ubuntu-latest]
-        # Optional: Customize OS per language if needed
-        # include:
-        #   - language: swift
-        #     os: macos-latest
 
     steps:
     - name: Checkout repository
@@ -42,10 +40,10 @@ jobs:
         # Optional: Use custom config file
         # config-file: ./.github/codeql/codeql-config.yml
 
-    # Autobuild attempts to build compiled languages
+    # Autobuild only for Go (which usually works without custom build steps)
     - name: Autobuild
       uses: github/codeql-action/autobuild@v3
-      if: matrix.language == 'java' || matrix.language == 'csharp' || matrix.language == 'cpp' || matrix.language == 'go' || matrix.language == 'swift'
+      if: matrix.language == 'go'
 
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v3
